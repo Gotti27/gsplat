@@ -13,24 +13,19 @@
 # touching the working checkout.
 #
 #   mkdir -p logs
-#   sbatch --account=<acct> --partition=<gpu-part> [--qos=<qos>] examples/build_gs214.sh
+#   hpc submit examples/build_gs214.sh
 #
 # Overrides: SRC=<source copy>  ENV=<venv>  TORCH_CUDA_ARCH_LIST=<arch list>
 
 set -euo pipefail
 
 REPO="${REPO:-${SLURM_SUBMIT_DIR:-$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)}}"
+source "$REPO/scripts/cluster_env.sh"
 SRC="${SRC:-$REPO}"
 ENV="${ENV:-$REPO/envs/gs214}"
 cd "$SRC"
 
-if command -v module >/dev/null 2>&1; then
-    module purge || true
-    module load cuda/12.6 2>/dev/null || true
-    module load gcc/12.2.0 2>/dev/null || true
-fi
-
-export TORCH_CUDA_ARCH_LIST="${TORCH_CUDA_ARCH_LIST:-8.0}"
+hpc_load_modules
 export MAX_JOBS="${MAX_JOBS:-${SLURM_CPUS_PER_TASK:-8}}"
 export OMP_NUM_THREADS="${OMP_NUM_THREADS:-${SLURM_CPUS_PER_TASK:-8}}"
 

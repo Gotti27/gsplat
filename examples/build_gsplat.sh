@@ -12,23 +12,18 @@
 #
 # Submit with your own allocation, from the repository root (create logs/ first):
 #   mkdir -p logs
-#   sbatch --account=<acct> --partition=<gpu-part> [--qos=<qos>] examples/build_gsplat.sh
+#   hpc submit examples/build_gsplat.sh
 #
 # Overrides: ENV=<venv>  TORCH_CUDA_ARCH_LIST=<arch list>  MAX_JOBS=<n>
 
 set -euo pipefail
 
 REPO="${REPO:-${SLURM_SUBMIT_DIR:-$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)}}"
-ENV="${ENV:-$REPO/envs/gs}"
+source "$REPO/scripts/cluster_env.sh"
+ENV="${ENV:-$PROJECT_SRC_ENV}"
 cd "$REPO"
 
-if command -v module >/dev/null 2>&1; then
-    module purge || true
-    module load cuda/12.6 2>/dev/null || true
-    module load gcc/12.2.0 2>/dev/null || true
-fi
-
-export TORCH_CUDA_ARCH_LIST="${TORCH_CUDA_ARCH_LIST:-8.0}"
+hpc_load_modules
 export MAX_JOBS="${MAX_JOBS:-${SLURM_CPUS_PER_TASK:-8}}"
 export OMP_NUM_THREADS="${OMP_NUM_THREADS:-${SLURM_CPUS_PER_TASK:-8}}"
 export UV_LINK_MODE="${UV_LINK_MODE:-copy}"

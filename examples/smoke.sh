@@ -11,29 +11,24 @@
 # Short 3DGS training run (simple_trainer default) on a COLMAP scene.
 #
 #   mkdir -p logs
-#   DATA_DIR=/path/to/colmap_scene \
-#   sbatch --account=<acct> --partition=<gpu-part> [--qos=<qos>] examples/smoke.sh
+#   hpc submit examples/smoke.sh
+#   DATA_DIR=/path/to/colmap_scene hpc submit examples/smoke.sh
 #
-# Overrides: DATA_DIR (required)  ENV=<venv>  MAX_STEPS=<n>  DATA_FACTOR=<n>
-#            RESULT_DIR=<dir>  TORCH_CUDA_ARCH_LIST=<arch list>
+# Overrides: DATA_DIR (default $DATA_ROOT/mip360/garden)  ENV=<venv>
+#            MAX_STEPS=<n>  DATA_FACTOR=<n>  RESULT_DIR=<dir>
 
 set -euo pipefail
 
 REPO="${REPO:-${SLURM_SUBMIT_DIR:-$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)}}"
-ENV="${ENV:-$REPO/envs/gs}"
-: "${DATA_DIR:?set DATA_DIR to a COLMAP scene directory (e.g. .../mip360/garden)}"
+source "$REPO/scripts/cluster_env.sh"
+ENV="${ENV:-$PROJECT_WHEEL_ENV}"
+: "${DATA_DIR:=$DATA_ROOT/mip360/garden}"
 MAX_STEPS="${MAX_STEPS:-2000}"
 DATA_FACTOR="${DATA_FACTOR:-4}"
 RESULT_DIR="${RESULT_DIR:-results/smoke}"
 cd "$REPO"
 
-if command -v module >/dev/null 2>&1; then
-    module purge || true
-    module load cuda/12.6 2>/dev/null || true
-    module load gcc/12.2.0 2>/dev/null || true
-fi
-
-export TORCH_CUDA_ARCH_LIST="${TORCH_CUDA_ARCH_LIST:-8.0}"
+hpc_load_modules
 export OMP_NUM_THREADS="${OMP_NUM_THREADS:-${SLURM_CPUS_PER_TASK:-8}}"
 
 source "$ENV/bin/activate"

@@ -2,8 +2,7 @@
 # Build an installable wheel from this gsplat fork.
 #
 #   bash scripts/build_wheel.sh                 # on a node that has nvcc
-#   sbatch --account=<acct> --partition=<part> --gres=gpu:1 \
-#          --cpus-per-task=32 scripts/build_wheel.sh
+#   hpc submit -t 02:00:00 scripts/build_wheel.sh
 #
 # Environment overrides:
 #   TORCH_CUDA_ARCH_LIST   default: 8.0   (A100: 8.0, H100: 9.0, "8.0+PTX" for forward compat)
@@ -14,21 +13,19 @@ set -euo pipefail
 # sbatch spools the script elsewhere; prefer the submission directory.
 REPO_ROOT="${REPO_ROOT:-${SLURM_SUBMIT_DIR:-$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)}}"
 cd "$REPO_ROOT"
+source "$REPO_ROOT/scripts/cluster_env.sh"
 
-if [[ "${LOAD_MODULES:-1}" == "1" ]] && command -v module >/dev/null 2>&1; then
-    module purge || true
-    module load cuda/12.6 2>/dev/null || true
-    module load gcc/12.2.0 2>/dev/null || true
+if [[ "${LOAD_MODULES:-1}" == "1" ]]; then
+    hpc_load_modules
 fi
 
-export TORCH_CUDA_ARCH_LIST="${TORCH_CUDA_ARCH_LIST:-8.0}"
 export MAX_JOBS="${MAX_JOBS:-$(nproc)}"
 export UV_NO_BUILD_ISOLATION=1
 export UV_LINK_MODE="${UV_LINK_MODE:-copy}"
 
 # --no-build-isolation compiles against the active interpreter, so the
 # build must run inside an environment that has torch, setuptools and ninja.
-ENV="${GS_WHEEL_ENV:-$REPO_ROOT/envs/gs}"
+ENV="${GS_WHEEL_ENV:-$PROJECT_SRC_ENV}"
 if [[ ! -f "$ENV/bin/activate" ]]; then
     echo "error: no virtualenv at $ENV (set GS_WHEEL_ENV)" >&2
     exit 1

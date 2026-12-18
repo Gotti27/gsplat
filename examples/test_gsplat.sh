@@ -11,24 +11,19 @@
 # Core-kernel test subset (fast smoke of the native extension).
 #
 #   mkdir -p logs
-#   sbatch --account=<acct> --partition=<gpu-part> [--qos=<qos>] examples/test_gsplat.sh
+#   hpc submit examples/test_gsplat.sh
 #
 # Overrides: ENV=<venv>  TESTS=<pytest -k expression>
 
 set -euo pipefail
 
 REPO="${REPO:-${SLURM_SUBMIT_DIR:-$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)}}"
-ENV="${ENV:-$REPO/envs/gs}"
+source "$REPO/scripts/cluster_env.sh"
+ENV="${ENV:-$PROJECT_TEST_ENV}"
 TESTS="${TESTS:-quat_scale_to_covar_preci or test_projection or test_isect or rasterize_to_pixels}"
 cd "$REPO"
 
-if command -v module >/dev/null 2>&1; then
-    module purge || true
-    module load cuda/12.6 2>/dev/null || true
-    module load gcc/12.2.0 2>/dev/null || true
-fi
-
-export TORCH_CUDA_ARCH_LIST="${TORCH_CUDA_ARCH_LIST:-8.0}"
+hpc_load_modules
 
 source "$ENV/bin/activate"
 

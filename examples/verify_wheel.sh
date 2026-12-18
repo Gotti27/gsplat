@@ -12,25 +12,20 @@
 # sys.path, no nvcc needed) and execute one kernel.
 #
 #   mkdir -p logs
-#   ENV=/path/to/venv-with-wheel \
-#   sbatch --account=<acct> --partition=<gpu-part> [--qos=<qos>] examples/verify_wheel.sh
+#   hpc submit examples/verify_wheel.sh
 #
 # Overrides: ENV=<venv containing the installed wheel>
 
 set -euo pipefail
 
 REPO="${REPO:-${SLURM_SUBMIT_DIR:-$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)}}"
-ENV="${ENV:-$REPO/envs/gs}"
+source "$REPO/scripts/cluster_env.sh"
+ENV="${ENV:-$PROJECT_WHEEL_ENV}"
 
 # Run outside the source tree so the import must come from site-packages.
 cd /
 
-if command -v module >/dev/null 2>&1; then
-    module purge || true
-    module load cuda/12.6 2>/dev/null || true
-    module load gcc/12.2.0 2>/dev/null || true
-fi
-
+hpc_load_modules
 source "$ENV/bin/activate"
 
 python - <<'PY'

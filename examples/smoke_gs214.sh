@@ -12,30 +12,24 @@
 # separate environment - intended for stack-comparison runs.
 #
 #   mkdir -p logs
-#   DATA_DIR=/path/to/colmap_scene \
-#   sbatch --account=<acct> --partition=<gpu-part> [--qos=<qos>] examples/smoke_gs214.sh
+#   DATA_DIR=/path/to/colmap_scene hpc submit examples/smoke_gs214.sh
 #
-# Overrides: DATA_DIR (required)  SRC=<source copy>  ENV=<venv>  MAX_STEPS=<n>
-#            RESULT_DIR=<dir>
+# Overrides: DATA_DIR (default $DATA_ROOT/mip360/garden)  SRC=<source copy>
+#            ENV=<venv>  MAX_STEPS=<n>  RESULT_DIR=<dir>
 
 set -euo pipefail
 
 REPO="${REPO:-${SLURM_SUBMIT_DIR:-$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)}}"
+source "$REPO/scripts/cluster_env.sh"
 SRC="${SRC:-$REPO}"
 ENV="${ENV:-$REPO/envs/gs214}"
-: "${DATA_DIR:?set DATA_DIR to a COLMAP scene directory (e.g. .../mip360/garden)}"
+: "${DATA_DIR:=$DATA_ROOT/mip360/garden}"
 MAX_STEPS="${MAX_STEPS:-2000}"
 DATA_FACTOR="${DATA_FACTOR:-4}"
 RESULT_DIR="${RESULT_DIR:-results/smoke}"
 cd "$SRC"
 
-if command -v module >/dev/null 2>&1; then
-    module purge || true
-    module load cuda/12.6 2>/dev/null || true
-    module load gcc/12.2.0 2>/dev/null || true
-fi
-
-export TORCH_CUDA_ARCH_LIST="${TORCH_CUDA_ARCH_LIST:-8.0}"
+hpc_load_modules
 export OMP_NUM_THREADS="${OMP_NUM_THREADS:-${SLURM_CPUS_PER_TASK:-8}}"
 
 source "$ENV/bin/activate"
